@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#000000" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="2xcali Count" />
+<title>2xcali — Count Mode (Real YouTube Player)</title>
+<style>
+  :root{--bg:#050505;--card:#141414;--card2:#1e1e1e;--text:#fff;--muted:#bdbdbd;--red:#ff0033;--gold:#ffd400;--green:#2ee66b;--border:#2c2c2c}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding:16px 14px 40px;max-width:720px;margin:0 auto}
+  h1{font-size:28px;margin:6px 0 2px;letter-spacing:.5px}
+  h1 .c{color:var(--red)} h1 .m{color:var(--gold)}
+  .sub{color:var(--muted);font-size:15px;margin:0 0 14px}
+  .note{background:#201500;border:2px solid var(--gold);border-radius:14px;padding:13px 14px;font-size:15.5px;line-height:1.45;margin:0 0 16px}
+  .note b{color:var(--gold)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin:0 0 14px}
+  .playerwrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+  .playerwrap iframe,.playerwrap>div{position:absolute;inset:0;width:100%;height:100%}
+  .now{font-size:18px;font-weight:700;margin:12px 0 2px;min-height:24px}
+  .status{color:var(--muted);font-size:14px;min-height:20px;margin:0 0 10px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:16px 20px;font-size:17px;cursor:pointer;min-height:56px}
+  .play{background:var(--red);color:#fff;flex:1 1 140px}
+  .pause{background:var(--card2);color:#fff;border:1px solid var(--border);flex:1 1 110px}
+  .next{background:var(--gold);color:#000;flex:1 1 110px}
+  .again{background:var(--green);color:#000;width:100%;display:none;margin-top:10px}
+  .again.show{display:block}
+  .modes{display:flex;gap:10px;margin:0 0 12px}
+  .modes button{flex:1;background:var(--card2);color:var(--muted);border:2px solid var(--border)}
+  .modes button.active{background:#fff;color:#000;border-color:#fff}
+  label{display:block;font-weight:700;margin:0 0 8px;font-size:15px}
+  input[type=text]{width:100%;font:inherit;font-size:16px;padding:15px;border-radius:12px;border:1px solid var(--border);background:#0b0b0b;color:#fff;margin:0 0 10px}
+  .load{background:#fff;color:#000;width:100%}
+  .list{list-style:none;margin:0;padding:0}
+  .list li{margin:0 0 8px}
+  .list button{width:100%;text-align:left;background:var(--card2);color:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 15px;font-size:15.5px;font-weight:600;min-height:52px;line-height:1.3}
+  .list button.current{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+  .counts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center}
+  .counts .n{font-size:22px;font-weight:900;color:var(--gold)}
+  .counts .l{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  a.yt{color:var(--gold);font-weight:700}
+  .small{color:var(--muted);font-size:13.5px;line-height:1.45}
+  @media(max-width:520px){.counts{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+  <h1><span class="c">2xcali</span> <span class="m">COUNT MODE</span></h1>
+  <p class="sub">The real YouTube player version — for plays that can reflect on YouTube.</p>
+
+  <p class="note"><b>How this one works:</b> Plays here go through YouTube's real player, so a real listen can count on YouTube. YouTube decides the final count and throws away repeats/loops it thinks are artificial — no player can guarantee every loop counts.</p>
+
+  <div class="card">
+    <div class="modes" role="group" aria-label="Mode">
+      <button id="modeChannel" class="active" type="button">Channel</button>
+      <button id="modeOne" type="button">One Song</button>
+    </div>
+
+    <div class="playerwrap"><div id="ytplayer"></div></div>
+    <p class="now" id="nowTitle">Nothing playing yet</p>
+    <p class="status" id="status">Tap Play, or tap a song below. Nothing starts on its own — you start it, like a real YouTube view.</p>
+
+    <div class="row">
+      <button class="play" id="btnPlay" type="button">▶ Play</button>
+      <button class="pause" id="btnPause" type="button">❚❚ Pause</button>
+      <button class="next" id="btnNext" type="button">Next ⏭</button>
+    </div>
+    <button class="again" id="btnAgain" type="button">▶ Play It Again</button>
+    <p class="small" style="margin:12px 0 0">If a song ends in Channel mode, the next song loads because you started this session — tap Pause any time to stop. In One Song mode, nothing replays by itself: you tap “Play It Again.” <span id="ytLinkWrap" style="display:none">· <a class="yt" id="ytLink" href="#" target="_blank" rel="noopener">Open this song in YouTube</a></span></p>
+  </div>
+
+  <div class="card" id="oneCard" style="display:none">
+    <label for="linkInput">Paste a YouTube link for One Song mode</label>
+    <input type="text" id="linkInput" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    <button class="load" id="btnLoadLink" type="button">Load This Song</button>
+    <p class="small">Loads it in YouTube’s real player above. Then tap Play. When it ends, tap “Play It Again” if you want to hear it again — repeats are your tap, never automatic.</p>
+  </div>
+
+  <div class="card">
+    <label>Plays started in this player, on this device only</label>
+    <div class="counts">
+      <div><div class="n" id="cToday">0</div><div class="l">Today</div></div>
+      <div><div class="n" id="cWeek">0</div><div class="l">Week</div></div>
+      <div><div class="n" id="cMonth">0</div><div class="l">Month</div></div>
+      <div><div class="n" id="cYear">0</div><div class="l">Year</div></div>
+      <div><div class="n" id="cAll">0</div><div class="l">All-time</div></div>
+    </div>
+    <p class="small" style="margin:10px 0 0">This counter is just your own tracker on this phone. The real count that matters is the one YouTube shows on the video.</p>
+  </div>
+
+  <div class="card">
+    <label>2xcali’s latest uploads — tap one to play it through YouTube</label>
+    <ul class="list" id="songList"><li class="small">Loading his channel…</li></ul>
+  </div>
+
+<script>
+(function(){
+"use strict";
+var CHANNEL_ID = "UCxMlP2ej23_o5Yg48VudG0w";
+var ORIGIN = "https://cooleykendrick7-web.github.io";
+var STORE_KEY = "2xcali-count-mode-v1";
+
+var mode = "channel";
+var queue = [], queueIndex = 0, currentId = null, currentTitle = "";
+var player = null, playerReady = false, pendingLoad = null;
+var countedKey = null; // videoId + load stamp already counted
+
+var nowTitle = document.getElementById("nowTitle");
+var statusEl = document.getElementById("status");
+var btnAgain = document.getElementById("btnAgain");
+var ytLinkWrap = document.getElementById("ytLinkWrap");
+var ytLink = document.getElementById("ytLink");
+
+function setStatus(t){ statusEl.textContent = t; }
+
+// ---------- local tracker (secondary, this device only) ----------
+function loadPlays(){ try{ var p = JSON.parse(localStorage.getItem(STORE_KEY)||"[]"); return Array.isArray(p)?p:[]; }catch(e){ return []; } }
+function savePlays(p){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(p)); }catch(e){} }
+function startOfDay(d){ var x=new Date(d); x.setHours(0,0,0,0); return x.getTime(); }
+function renderCounts(){
+  var plays = loadPlays(), now = new Date();
+  var day = startOfDay(now);
+  var week = day - ((now.getDay()+6)%7)*86400000; // Monday start
+  var month = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  var year = new Date(now.getFullYear(), 0, 1).getTime();
+  var c={today:0,week:0,month:0,year:0,all:plays.length};
+  plays.forEach(function(t){ if(t>=day)c.today++; if(t>=week)c.week++; if(t>=month)c.month++; if(t>=year)c.year++; });
+  document.getElementById("cToday").textContent=c.today;
+  document.getElementById("cWeek").textContent=c.week;
+  document.getElementById("cMonth").textContent=c.month;
+  document.getElementById("cYear").textContent=c.year;
+  document.getElementById("cAll").textContent=c.all;
+}
+function countPlay(videoId, stamp){
+  var key = videoId+"@"+stamp;
+  if(countedKey===key) return; countedKey=key;
+  var p=loadPlays(); p.push(Date.now()); savePlays(p); renderCounts();
+}
+
+// ---------- channel list (listing only; playback is always YouTube) ----------
+// The list of video IDs/titles comes from the channel's public RSS feed.
+// RSS is only used to LIST songs. Every actual play goes through the
+// official YouTube player below — no other playback source exists here.
+function parseRss(xml){
+  var doc = new DOMParser().parseFromString(xml,"text/xml"), entries = doc.getElementsByTagName("entry"), vids=[];
+  for(var i=0;i<entries.length;i++){
+    var idEl=entries[i].getElementsByTagName("yt:videoId")[0], tEl=entries[i].getElementsByTagName("title")[0];
+    if(idEl && tEl && idEl.textContent) vids.push({videoId:idEl.textContent, title:tEl.textContent||idEl.textContent});
+  }
+  return vids;
+}
+function fetchText(url, ms){
+  return new Promise(function(res,rej){
+    var ctl = ("AbortController" in window) ? new AbortController() : null, to=null;
+    if(ctl) to=setTimeout(function(){ctl.abort();}, ms||10000);
+    fetch(url, ctl?{signal:ctl.signal}:{}).then(function(r){ if(to)clearTimeout(to); if(!r.ok) throw new Error("HTTP "+r.status); return r.text(); }).then(res,rej);
+  });
+}
+// Fallback list: his 15 latest uploads, read from the channel's own
+// YouTube RSS feed on 2026-12-30. Used only if the live feed can't be
+// reached from this browser, so the song list never comes up empty.
+var FALLBACK_QUEUE = [
+  {videoId:"WP2UySdoP88", title:"2xcali - Composure (Official Video)"},
+  {videoId:"_C9NwuyHnJQ", title:"2xcali Opens For DaBaby | Elpaso, Tx"},
+  {videoId:"e3_PTCZknZk", title:"2xcali - Opens For DaBaby | Elpaso, Tx"},
+  {videoId:"2ijvxLlDMRk", title:"2xCali - \u201CCRY\u201D"},
+  {videoId:"gXjsE-KGrZI", title:"2xCali - OffTop Interview"},
+  {videoId:"1vmxzXBHGlM", title:"2xCali - See The Light (Official Video)"},
+  {videoId:"k1vCPKNiA5c", title:"2xCali - One Deep (Freestyle)"},
+  {videoId:"BBICqnyo7vU", title:"One Deep (Freestyle) Premiere FEB 7th"},
+  {videoId:"p12hdJova7c", title:"2xCali - UNSTOPPABLE (official video)"},
+  {videoId:"BtHnpySzLhw", title:"\u201CDARKEST PART\u201D video out now"},
+  {videoId:"XeHk94EaaqY", title:"2xCali - Darkest Part (Official Music Video)"},
+  {videoId:"zAWmi8X3tec", title:"2xCali - Super Gremlin / OverKill Freestyle"},
+  {videoId:"TqlL8uNXTKo", title:"2xcali - Man In The Mirror (Official Audio)"},
+  {videoId:"Q9bmWfKqSwg", title:"2xCali - Slowly (Official Music Video)"},
+  {videoId:"q236sYcOXP0", title:"2xcali - Slowly [Studio Performance]"}
+];
+function loadChannelList(){
+  var rss = "https://www.youtube.com/feeds/videos.xml?channel_id="+CHANNEL_ID;
+  var routes=[ rss,
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(rss),
+    "https://api.allorigins.win/get?url="+encodeURIComponent(rss) ];
+  var chain = Promise.reject(new Error("start"));
+  routes.forEach(function(u){ chain = chain.catch(function(){ return fetchText(u,10000).then(function(txt){
+    if(txt && txt.charAt(0)==="{"){ try{ txt = JSON.parse(txt).contents || ""; }catch(e){} }
+    var v=parseRss(txt); if(!v.length) throw new Error("empty"); return v; }); }); });
+  chain.then(function(vids){ queue=vids; renderList(); })
+       .catch(function(){ queue=FALLBACK_QUEUE.slice(); renderList(); setStatus("Live channel list couldn\u2019t load, so the saved list of his uploads is showing. Tap any song — it still plays through YouTube."); });
+}
+function renderList(){
+  var ul=document.getElementById("songList"); ul.innerHTML="";
+  queue.forEach(function(v,i){
+    var li=document.createElement("li"), b=document.createElement("button");
+    b.type="button"; b.textContent=v.title; if(v.videoId===currentId) b.className="current";
+    b.addEventListener("click", function(){ queueIndex=i; setMode("channel"); startVideo(v.videoId, v.title); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+
+// ---------- official YouTube IFrame Player ----------
+var tag=document.createElement("script"); tag.src="https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady = function(){
+  player = new YT.Player("ytplayer", {
+    width:"100%", height:"100%",
+    playerVars:{ playsinline:1, rel:0, modestbranding:1, autoplay:0, enablejsapi:1, origin:ORIGIN, widget_referrer:ORIGIN },
+    events:{ onReady:onReady, onStateChange:onState, onError:onErr }
+  });
+};
+function fixIframe(){
+  try{ var f=document.querySelector(".playerwrap iframe"); if(f){ f.setAttribute("referrerpolicy","strict-origin-when-cross-origin"); f.setAttribute("allow","autoplay; encrypted-media; picture-in-picture"); } }catch(e){}
+}
+function onReady(){ playerReady=true; fixIframe(); if(pendingLoad){ var p=pendingLoad; pendingLoad=null; startVideo(p.id,p.title); } }
+function onState(e){
+  fixIframe();
+  if(e.data===YT.PlayerState.PLAYING){
+    countPlay(currentId, loadStamp);
+    btnAgain.classList.remove("show");
+    setStatus("Playing through YouTube — this listen can count on YouTube.");
+  } else if(e.data===YT.PlayerState.PAUSED){
+    setStatus("Paused.");
+  } else if(e.data===YT.PlayerState.ENDED){
+    if(mode==="channel" && queue.length){
+      queueIndex=(queueIndex+1)%queue.length;
+      var n=queue[queueIndex];
+      setStatus("Song ended — next song in the channel session you started.");
+      startVideo(n.videoId, n.title);
+    } else {
+      setStatus("Song ended. Tap \u201CPlay It Again\u201D to hear it again — YouTube may not count repeats from one device, that\u2019s YouTube\u2019s call.");
+      btnAgain.classList.add("show");
+    }
+  }
+}
+function onErr(e){
+  var code=e && e.data;
+  if(code===101 || code===150){
+    setStatus("YouTube won\u2019t let this video play inside another page. Tap \u201COpen this song in YouTube\u201D below the buttons to play it in YouTube itself.");
+  } else if(code===153){
+    setStatus("YouTube blocked this play (error 153). Try reopening this page in Safari, or tap \u201COpen this song in YouTube.\u201D");
+  } else {
+    setStatus("YouTube player error ("+(code||"unknown")+"). Try again, or open the song in YouTube.");
+  }
+}
+
+var loadStamp = 0;
+function startVideo(id, title){
+  if(!id) return;
+  currentId=id; currentTitle=title||id; loadStamp=Date.now(); countedKey=null;
+  nowTitle.textContent=title||"";
+  ytLink.href="https://www.youtube.com/watch?v="+encodeURIComponent(id);
+  ytLinkWrap.style.display="";
+  renderList();
+  btnAgain.classList.remove("show");
+  if(!playerReady){ pendingLoad={id:id,title:title}; setStatus("Loading YouTube\u2019s player…"); return; }
+  // loadVideoById starts playback because YOU tapped — this is never autoplay on page load.
+  player.loadVideoById(id);
+  setStatus("Loading in YouTube\u2019s real player…");
+}
+
+// ---------- controls ----------
+document.getElementById("btnPlay").addEventListener("click", function(){
+  if(currentId && playerReady){ player.playVideo(); return; }
+  if(mode==="channel" && queue.length){ var v=queue[queueIndex]||queue[0]; startVideo(v.videoId, v.title); return; }
+  if(mode==="one"){ setStatus("Paste a YouTube link below and tap Load This Song first."); return; }
+  setStatus("Channel list is still loading — give it a second, then tap Play again.");
+});
+document.getElementById("btnPause").addEventListener("click", function(){ if(playerReady) player.pauseVideo(); });
+document.getElementById("btnNext").addEventListener("click", function(){
+  if(mode!=="channel" || !queue.length){ setStatus("Next only works in Channel mode."); return; }
+  queueIndex=(queueIndex+1)%queue.length; var v=queue[queueIndex]; startVideo(v.videoId, v.title);
+});
+btnAgain.addEventListener("click", function(){ if(currentId) startVideo(currentId, currentTitle); });
+
+// ---------- modes & pasted link ----------
+function setMode(m){
+  mode=m;
+  document.getElementById("modeChannel").classList.toggle("active", m==="channel");
+  document.getElementById("modeOne").classList.toggle("active", m==="one");
+  document.getElementById("oneCard").style.display = (m==="one") ? "" : "none";
+}
+document.getElementById("modeChannel").addEventListener("click", function(){ setMode("channel"); setStatus("Channel mode: tap Play or tap a song."); });
+document.getElementById("modeOne").addEventListener("click", function(){ setMode("one"); setStatus("One Song mode: paste a link below."); });
+function extractId(s){
+  if(!s) return null; s=String(s).trim();
+  if(/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  var m=s.match(/[?&]v=([A-Za-z0-9_-]{11})/) || s.match(/youtu\.be\/([A-Za-z0-9_-]{11})/) || s.match(/\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+document.getElementById("btnLoadLink").addEventListener("click", function(){
+  var id=extractId(document.getElementById("linkInput").value);
+  if(!id){ setStatus("That link didn\u2019t have a YouTube video ID in it. Check the link and try again."); return; }
+  startVideo(id, "Your pasted song");
+});
+
+renderCounts();
+loadChannelList();
+})();
+</script>
+</body>
+</html>
