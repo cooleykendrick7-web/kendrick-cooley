@@ -70,6 +70,7 @@
       <button class="play" id="btnPlay" type="button">▶ Play</button>
       <button class="pause" id="btnPause" type="button">❚❚ Pause</button>
       <button class="next" id="btnNext" type="button">Next ⏭</button>
+      <button class="pause" id="btnMute" type="button">🔇 Mute</button>
     </div>
     <button class="loopbtn" id="btnLoop" type="button">🔁 Non-Stop: OFF — tap to loop this song</button>
     <button class="again" id="btnAgain" type="button">▶ Play It Again</button>
@@ -276,6 +277,12 @@ document.getElementById("btnPlay").addEventListener("click", function(){
   setStatus("Channel list is still loading — give it a second, then tap Play again.");
 });
 document.getElementById("btnPause").addEventListener("click", function(){ if(playerReady) player.pauseVideo(); });
+var btnMute = document.getElementById("btnMute");
+btnMute.addEventListener("click", function(){
+  if(!playerReady){ setStatus("Start a song first, then mute works."); return; }
+  if(player.isMuted()){ player.unMute(); btnMute.textContent="🔇 Mute"; setStatus("Sound is back on."); }
+  else { player.mute(); btnMute.textContent="🔊 Unmute — sound is OFF"; setStatus("Muted. The song keeps playing in this app, with no sound coming out."); }
+});
 document.getElementById("btnNext").addEventListener("click", function(){
   if(mode!=="channel" || !queue.length){ setStatus("Next only works in Channel mode."); return; }
   queueIndex=(queueIndex+1)%queue.length; var v=queue[queueIndex]; startVideo(v.videoId, v.title);
