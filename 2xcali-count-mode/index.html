@@ -44,7 +44,8 @@
   .counts .n{font-size:22px;font-weight:900;color:var(--gold)}
   .counts .l{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
   a.yt{color:var(--gold);font-weight:700}
-  a.nonstop{display:block;text-align:center;text-decoration:none;background:var(--green);color:#000;font-weight:900;font-size:18px;border-radius:999px;padding:17px 20px;min-height:56px;margin:0 0 10px}
+  .loopbtn{background:var(--card2);color:#fff;border:2px solid var(--border);width:100%;margin-top:10px}
+  .loopbtn.on{background:var(--green);color:#000;border-color:var(--green)}
   .small{color:var(--muted);font-size:13.5px;line-height:1.45}
   @media(max-width:520px){.counts{grid-template-columns:repeat(3,1fr)}}
 </style>
@@ -54,13 +55,6 @@
   <p class="sub">The real YouTube player version — for plays that can reflect on YouTube.</p>
 
   <p class="note"><b>How this one works:</b> Plays here go through YouTube's real player, so a real listen can count on YouTube. YouTube decides the final count and throws away repeats/loops it thinks are artificial — no player can guarantee every loop counts.</p>
-
-  <div class="card">
-    <label>Non-Stop option — kept</label>
-    <p class="small" style="margin:0 0 12px">Want it running all day in the background — one song on repeat, or all his music, every day? That's the Non-Stop player. Open it, tap Play once, then lock your phone or use other apps. Turn your phone volume all the way down if you don't want to hear it.</p>
-    <a class="nonstop" href="../2xcali-player/">▶ Open Non-Stop Player</a>
-    <p class="small" style="margin:0">Plain truth: plays in Non-Stop do <b>not</b> reflect on YouTube — and silent background looping through YouTube wouldn't count either, YouTube throws those plays away. Use Count Mode on this page when you want a play that can count on YouTube. Use Non-Stop when you just want it running non-stop.</p>
-  </div>
 
   <div class="card">
     <div class="modes" role="group" aria-label="Mode">
@@ -77,15 +71,16 @@
       <button class="pause" id="btnPause" type="button">❚❚ Pause</button>
       <button class="next" id="btnNext" type="button">Next ⏭</button>
     </div>
+    <button class="loopbtn" id="btnLoop" type="button">🔁 Non-Stop: OFF — tap to loop this song</button>
     <button class="again" id="btnAgain" type="button">▶ Play It Again</button>
-    <p class="small" style="margin:12px 0 0">If a song ends in Channel mode, the next song loads because you started this session — tap Pause any time to stop. In One Song mode, nothing replays by itself: you tap “Play It Again.” <span id="ytLinkWrap" style="display:none">· <a class="yt" id="ytLink" href="#" target="_blank" rel="noopener">Open this song in YouTube</a></span></p>
+    <p class="small" style="margin:12px 0 0"><b>Non-Stop is built into this page now.</b> Pick a song, tap Play, then turn Non-Stop ON — when the song ends, this same YouTube player starts it again, right here. No other player opens. In Channel mode with Non-Stop OFF, the next song loads when one ends because you started this session. <span id="ytLinkWrap" style="display:none">· <a class="yt" id="ytLink" href="#" target="_blank" rel="noopener">Open this song in YouTube</a></span></p>
   </div>
 
   <div class="card" id="oneCard" style="display:none">
     <label for="linkInput">Paste a YouTube link for One Song mode</label>
     <input type="text" id="linkInput" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" autocapitalize="off" spellcheck="false" />
     <button class="load" id="btnLoadLink" type="button">Load This Song</button>
-    <p class="small">Loads it in YouTube’s real player above. Then tap Play. When it ends, tap “Play It Again” if you want to hear it again — repeats are your tap, never automatic.</p>
+    <p class="small">Loads it in YouTube’s real player above. Then tap Play. For one-time replay, tap “Play It Again” when it ends — or turn Non-Stop ON above and it repeats that song by itself, through YouTube.</p>
   </div>
 
   <div class="card">
@@ -113,6 +108,7 @@ var ORIGIN = "https://cooleykendrick7-web.github.io";
 var STORE_KEY = "2xcali-count-mode-v1";
 
 var mode = "channel";
+var nonStop = false;
 var queue = [], queueIndex = 0, currentId = null, currentTitle = "";
 var player = null, playerReady = false, pendingLoad = null;
 var countedKey = null; // videoId + load stamp already counted
@@ -232,7 +228,10 @@ function onState(e){
   } else if(e.data===YT.PlayerState.PAUSED){
     setStatus("Paused.");
   } else if(e.data===YT.PlayerState.ENDED){
-    if(mode==="channel" && queue.length){
+    if(nonStop && currentId){
+      setStatus("Non-Stop: playing this song again, through YouTube's real player.");
+      startVideo(currentId, currentTitle);
+    } else if(mode==="channel" && queue.length){
       queueIndex=(queueIndex+1)%queue.length;
       var n=queue[queueIndex];
       setStatus("Song ended — next song in the channel session you started.");
@@ -282,6 +281,13 @@ document.getElementById("btnNext").addEventListener("click", function(){
   queueIndex=(queueIndex+1)%queue.length; var v=queue[queueIndex]; startVideo(v.videoId, v.title);
 });
 btnAgain.addEventListener("click", function(){ if(currentId) startVideo(currentId, currentTitle); });
+var btnLoop = document.getElementById("btnLoop");
+btnLoop.addEventListener("click", function(){
+  nonStop = !nonStop;
+  btnLoop.classList.toggle("on", nonStop);
+  btnLoop.textContent = nonStop ? "🔁 Non-Stop: ON — this song will repeat" : "🔁 Non-Stop: OFF — tap to loop this song";
+  setStatus(nonStop ? "Non-Stop is ON. This song will start again through YouTube every time it ends, until you tap Pause or turn Non-Stop off." : "Non-Stop is OFF.");
+});
 
 // ---------- modes & pasted link ----------
 function setMode(m){
