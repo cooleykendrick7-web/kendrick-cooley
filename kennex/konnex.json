@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "notes": "KENNEXKONNEX Pack 1.0.0 — the two engines for the KENNEXKONNEX hub in KENNEX OS v1.8.0: PCSX2 2.8.2 portable (GPL v3) for PS2 games you own, QEMU 11.2 x86_64 subset (GPL) + Android-x86 9.0-r2 ISO for the Android engine. No PS2 BIOS, no games, no ROMs are inside — the BIOS comes from your own PS2, games are your own files. The hub checks this pack with size + SHA-256 before unpacking it into Documents/KENNEX OS Library/KONNEX.",
+  "downloadUrl": "https://drive.usercontent.google.com/download?id=1_KtZ_1XezcUizMp6u7GOqEwxMdAcFSXR&export=download&confirm=t",
+  "sha256": "8d9738529e7298707dc7a99d516e8dad8521c67a6c9a255d8242145cb35ddd40",
+  "size": 1051901222
+}
